@@ -9,7 +9,7 @@ PDF Shrink recodifica imágenes y reorganiza la estructura del PDF sin convertir
 
 ## Descargar
 
-El ejecutable portable de Windows está en **[Releases](https://github.com/eddydktslorp/PDF-Shrink/releases/latest)**. No necesita Python ni instalación; descomprime el ZIP y ejecuta `PDFShrink.exe`. Al abrirlo se muestra la interfaz en una ventana de escritorio nativa (WebView2), sin necesidad de abrir el navegador.
+El ejecutable portable de Windows está en **[Releases](https://github.com/eddydktslorp/PDF-Shrink/releases/latest)**. No necesita Python ni instalación; descomprime el ZIP y ejecuta `PDFShrink.exe`. Al abrirlo se muestra la interfaz en una ventana de escritorio nativa (WebView2), sin ventana de consola ni navegador.
 
 - `PDFShrink-portable.zip`: carpeta portable con el ejecutable y sus archivos.
 - `PDFShrink.exe`: ejecutable de un solo archivo.

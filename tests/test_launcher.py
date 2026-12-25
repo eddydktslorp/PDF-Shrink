@@ -9,10 +9,12 @@ LAUNCHER = Path(__file__).resolve().parent.parent / "empaquetado" / "launcher.py
 
 
 @pytest.fixture()
-def launcher():
+def launcher(monkeypatch):
     spec = importlib.util.spec_from_file_location("pdfshrink_launcher", LAUNCHER)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    module.console_calls = []
+    monkeypatch.setattr(module, "_set_console_visible", lambda visible: module.console_calls.append(visible))
     return module
 
 
@@ -31,6 +33,7 @@ def test_double_click_opens_the_web_ui(launcher, monkeypatch):
     monkeypatch.setattr(sys, "argv", ["PDFShrink.exe"])
     assert launcher.run() == 0
     assert calls == [["--ui", "--escritorio"]]
+    assert launcher.console_calls == [False]
 
 
 def test_with_arguments_it_behaves_like_the_command_line(launcher, monkeypatch):
@@ -39,6 +42,7 @@ def test_with_arguments_it_behaves_like_the_command_line(launcher, monkeypatch):
     monkeypatch.setattr(sys, "argv", ["PDFShrink.exe", "informe.pdf", "-n", "fuerte"])
     assert launcher.run() == 0
     assert calls == [["informe.pdf", "-n", "fuerte"]]
+    assert launcher.console_calls == []
 
 
 def test_an_error_after_double_click_waits_so_the_window_does_not_vanish(launcher, monkeypatch, capsys):
@@ -49,6 +53,7 @@ def test_an_error_after_double_click_waits_so_the_window_does_not_vanish(launche
     assert launcher.run() == 1
     assert len(asked) == 1
     assert "fallo de prueba" in capsys.readouterr().err
+    assert launcher.console_calls == [False, True]
 
 
 def test_an_error_with_arguments_does_not_wait_for_a_key(launcher, monkeypatch):
