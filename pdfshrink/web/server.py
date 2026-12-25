@@ -166,7 +166,7 @@ class Handler(BaseHTTPRequestHandler):
     def app(self) -> App:
         return self.server.app      # type: ignore[attr-defined]
 
-    def log_message(self, fmt: str, *args) -> None:     # sin ruido en la terminal
+    def log_message(self, _fmt: str, *args) -> None:     # sin ruido en la terminal
         pass
 
     # --- respuestas

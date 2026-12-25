@@ -18,8 +18,7 @@ from pathlib import Path
 from typing import Callable
 
 from . import __version__
-from .engine import (PasswordRequired, PdfShrinkError, Result, compress_path, fmt_pct, fmt_size, parse_size,
-                     quiet_mupdf)
+from .engine import (PasswordRequired, PdfShrinkError, compress_path, fmt_pct, fmt_size, parse_size, quiet_mupdf)
 from .levels import DEFAULT_LEVEL, LEVELS, NAMES_ES, get_level
 
 SUFFIX = "_comprimido"

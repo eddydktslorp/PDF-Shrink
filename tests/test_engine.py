@@ -225,7 +225,7 @@ def test_images_waiting_in_memory_are_capped_without_changing_the_result(photo_b
 def test_huge_files_skip_the_font_pass_to_save_memory(photo_bytes, monkeypatch):
     monkeypatch.setattr(engine, "FONT_PASS_MAX_BYTES", 1)
     monkeypatch.setattr(engine, "_subset_pass", lambda *a, **k: pytest.fail("no debía recorrer las fuentes"))
-    out, res = compress(photo_bytes, "balanced", subset_fonts=True)
+    out, _ = compress(photo_bytes, "balanced", subset_fonts=True)
     assert len(out) < len(photo_bytes)
 
 
@@ -248,7 +248,7 @@ def test_ultra_shrinks_more_than_extreme_and_the_text_survives(photo_bytes):
 def test_target_goes_all_the_way_to_ultra_when_it_has_to(photo_bytes):
     ultra_size = len(compress(photo_bytes, "ultra")[0])
     extreme_size = len(compress(photo_bytes, "extreme")[0])
-    out, res = compress(photo_bytes, target=(ultra_size + extreme_size) // 2)
+    _, res = compress(photo_bytes, target=(ultra_size + extreme_size) // 2)
     assert res.target_met and res.level == "ultra"
 
 

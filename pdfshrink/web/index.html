@@ -120,13 +120,12 @@ button{cursor:pointer}
 
 .drop{display:flex;flex-direction:column;gap:6px;padding:30px 26px;border:2px dashed var(--line-2);
   border-radius:var(--r-lg);background:var(--surface);cursor:pointer;transition:border-color .12s,background .12s}
-.drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop:hover{border-color:var(--accent);background:var(--accent-soft)}
 .drop h2{font-size:30px;line-height:1.1;font-weight:760;letter-spacing:-.02em}
 .drop p{color:var(--ink-2)}
 .drop.compact{flex-direction:row;align-items:center;gap:12px;padding:12px 16px}
 .drop.compact h2{font-size:16px;font-weight:650;letter-spacing:0}
 .drop.compact p{font-size:14px}
-.drop.compact p::before{content:"";}
 
 .notice{margin-top:12px;padding:10px 14px;border-radius:var(--r);background:var(--amber-soft);color:var(--amber-ink);font-size:14.5px}
 
@@ -192,7 +191,7 @@ button{cursor:pointer}
 .cmp-stack.loading::after{content:"Cargando página…";position:absolute;inset:0;display:grid;place-items:center;color:#556;background:rgba(255,255,255,.85);font-size:15px}
 .handle{position:absolute;top:0;bottom:0;left:var(--split,50%);width:0;outline:0}
 .handle::before{content:"";position:absolute;top:0;bottom:0;left:-1px;width:2px;background:var(--amber)}
-.grip{position:sticky;top:calc(50% - 20px);display:grid;place-items:center;width:40px;height:40px;margin-left:-20px;border-radius:50%;
+.grip{position:sticky;display:grid;place-items:center;width:40px;height:40px;margin-left:-20px;border-radius:50%;
   background:var(--amber);color:#2A1A00;box-shadow:0 2px 8px rgba(0,0,0,.35);top:0}
 .handle{display:flex;align-items:center}
 .handle:focus-visible .grip{outline:3px solid var(--focus);outline-offset:3px}
@@ -368,7 +367,6 @@ const store = {
 };
 const announce = t => { $("#live").textContent = ""; setTimeout(() => { $("#live").textContent = t; }, 50); };
 const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const plainName = n => n.replace(/\.pdf$/i, "");
 
 /* ───────── ajustes ───────── */
 function parseTarget(text) {
