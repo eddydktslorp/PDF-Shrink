@@ -485,6 +485,12 @@ def _window_icon() -> str | None:
 
 def _open_desktop_window(webview_module, url: str) -> None:
     """Abre la interfaz en una ventana nativa (WebView2 en Windows)."""
+    # WebView2 cancela todas las descargas por defecto. Sin esto, el botón «Descargar»
+    # no hace nada dentro de la aplicación de escritorio.
+    try:
+        webview_module.settings["ALLOW_DOWNLOADS"] = True
+    except Exception:
+        pass
     webview_module.create_window(
         "PDF Shrink", url, width=1280, height=860, min_size=(900, 600),
         background_color="#F1F5F6", text_select=True,

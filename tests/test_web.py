@@ -107,6 +107,8 @@ def test_desktop_window_uses_the_local_ui(monkeypatch):
     calls = {}
 
     class FakeWebView:
+        settings = {}
+
         @staticmethod
         def create_window(*args, **kwargs):
             calls["window"] = (args, kwargs)
@@ -121,6 +123,7 @@ def test_desktop_window_uses_the_local_ui(monkeypatch):
     assert calls["window"][1]["min_size"] == (900, 600)
     assert calls["start"]["private_mode"] is True
     assert "icon" not in calls["start"]
+    assert FakeWebView.settings["ALLOW_DOWNLOADS"] is True
 
 
 def test_full_flow_compress_download_preview_zip(port, photo_bytes):

@@ -3,8 +3,9 @@
 
     pyinstaller --noconfirm --clean --distpath builds --workpath build empaquetado/pdfshrink.spec
 
-    → builds/PDFShrink/      carpeta con PDFShrink.exe y sus archivos (lo recomendado): abre en un par de segundos,
-                             no deja archivos temporales y suele dar menos falsos avisos del antivirus
+    → builds/PDFShrink/      carpeta con PDFShrink.exe (interfaz, sin consola), PDFShrink-cli.exe (terminal)
+                             y sus archivos (lo recomendado): abre en un par de segundos, no deja archivos
+                             temporales y suele dar menos falsos avisos del antivirus
     PDFSHRINK_ONEFILE=1 …    → builds/PDFShrink.exe un solo archivo, más fácil de compartir; pero se descomprime en
                              una carpeta temporal cada vez que se abre (tarda más y, si cierras la ventana a la
                              fuerza, esa carpeta temporal se queda ahí)
@@ -110,17 +111,17 @@ pyz = PYZ(a.pure)
 VERSION_FILE = version_file()                          # se genera siempre; solo Windows lo incrusta en el .exe
 
 common = dict(
-    name=NAME,
     debug=False,
     strip=False,
     upx=False,                                         # UPX hace que los antivirus desconfíen más y a veces rompe DLL
-    console=True,                                      # ventana negra: muestra la dirección y se cierra para salir
     icon=str(ROOT / "empaquetado" / "icon.ico") if WINDOWS else None,
     version=VERSION_FILE if WINDOWS else None,
 )
 
 if ONEFILE:
-    exe = EXE(pyz, a.scripts, a.binaries, a.datas, [], runtime_tmpdir=None, **common)
+    # Un solo archivo para el usuario final: interfaz gráfica, sin ventana de consola.
+    exe = EXE(pyz, a.scripts, a.binaries, a.datas, [], runtime_tmpdir=None, name=NAME, console=False, **common)
 else:
-    exe = EXE(pyz, a.scripts, [], exclude_binaries=True, **common)
-    coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name=NAME)
+    exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name=NAME, console=False, **common)
+    cli = EXE(pyz, a.scripts, [], exclude_binaries=True, name=f"{NAME}-cli", console=True, **common)
+    coll = COLLECT(exe, cli, a.binaries, a.datas, strip=False, upx=False, name=NAME)

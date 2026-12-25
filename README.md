@@ -11,8 +11,8 @@ PDF Shrink recodifica imágenes y reorganiza la estructura del PDF sin convertir
 
 El ejecutable portable de Windows está en **[Releases](https://github.com/eddydktslorp/PDF-Shrink/releases/latest)**. No necesita Python ni instalación; descomprime el ZIP y ejecuta `PDFShrink.exe`. Al abrirlo se muestra la interfaz en una ventana de escritorio nativa (WebView2), sin ventana de consola ni navegador.
 
-- `PDFShrink-portable.zip`: carpeta portable con el ejecutable y sus archivos.
-- `PDFShrink.exe`: ejecutable de un solo archivo.
+- `PDFShrink-portable.zip`: carpeta portable con `PDFShrink.exe`, `PDFShrink-cli.exe` y sus archivos.
+- `PDFShrink.exe`: ejecutable único de la interfaz, sin consola.
 
 ## Características
 
@@ -22,6 +22,7 @@ El ejecutable portable de Windows está en **[Releases](https://github.com/eddyd
 - Nunca entrega un archivo más grande, salvo que se pida quitar metadatos y el resultado saneado necesite más bytes. Tampoco sobrescribe el original salvo con `--reemplazar`, y solo si el resultado es menor.
 - Conserva contraseñas y restricciones cuando el PDF está protegido.
 - La interfaz local solo escucha en `127.0.0.1`, no usa internet ni carga recursos externos.
+- Las descargas de PDF y ZIP abren el diálogo nativo «Guardar como» dentro de la aplicación.
 - No hace OCR ni rasteriza las páginas.
 
 ## Uso desde la terminal
@@ -109,11 +110,13 @@ build_exe.bat unarchivo
 
 La salida fija es `builds/`:
 
-- `builds\PDFShrink\PDFShrink.exe` y `builds\PDFShrink-portable.zip` (modo carpeta).
-- `builds\PDFShrink.exe` (modo un archivo).
+- `builds\PDFShrink\PDFShrink.exe` (interfaz sin consola), `builds\PDFShrink\PDFShrink-cli.exe` (terminal)
+  y `builds\PDFShrink-portable.zip` (modo carpeta).
+- `builds\PDFShrink.exe` (interfaz, un solo archivo).
 
 Hace falta PyInstaller; el script crea su propio entorno `.venv-exe`.
-Al hacer doble clic en el ejecutable se abre la interfaz en una ventana de escritorio. Con argumentos funciona como la línea de comandos.
+`PDFShrink.exe` abre directamente la interfaz en una ventana de escritorio. Para la línea de comandos usa el
+comando `pdfshrink` instalado o `PDFShrink-cli.exe`, incluido en el ZIP.
 
 ## Estructura
 
