@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.venv-exe/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Generados por el proyecto
+samples/
+*_comprimido.pdf
+*_comprimido (*).pdf
+*.tmp
+builds/*
+!builds/README.md
+
+# Sistema
+.DS_Store
+Thumbs.db
+.idea/

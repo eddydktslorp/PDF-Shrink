@@ -1,0 +1,63 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pdfshrink"
+dynamic = ["version"]   # sale de pdfshrink/__init__.py (__version__)
+description = "Reduce el tamaño de los archivos pdf considerablemente sin perder calidad"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "AGPL-3.0-or-later" }
+authors = [{ name = "eddydktslorp" }]
+keywords = ["pdf", "compresor", "compress", "pymupdf"]
+classifiers = [
+    "Environment :: Console",
+    "Environment :: Web Environment",
+    "Natural Language :: Spanish",
+    "License :: OSI Approved :: GNU Affero General Public License v3 or later (AGPLv3+)",
+    "Programming Language :: Python :: 3",
+    "Topic :: Utilities",
+]
+dependencies = [
+    "pymupdf>=1.24.3,<3",
+    "pillow>=10.1,<14",
+]
+
+[project.optional-dependencies]
+# Para correr las pruebas (pytest) y el benchmark de calidad (tests/benchmark.py).
+dev = [
+    "pytest>=8",
+    "numpy>=1.24",
+    "scikit-image>=0.22",
+]
+# Para abrir la interfaz en una ventana de escritorio (--ui --escritorio).
+desktop = [
+    "pywebview>=6.0,<7",
+]
+# Para crear el .exe de Windows (ver build_exe.bat y la carpeta empaquetado/).
+exe = [
+    "pyinstaller>=6.3,<7",
+    "pywebview>=6.0,<7",
+]
+
+[project.scripts]
+pdfshrink = "pdfshrink.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/eddydktslorp/PDF-Shrink"
+Repository = "https://github.com/eddydktslorp/PDF-Shrink"
+Issues = "https://github.com/eddydktslorp/PDF-Shrink/issues"
+
+[tool.setuptools.dynamic]
+version = { attr = "pdfshrink.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["pdfshrink*"]
+
+[tool.setuptools.package-data]
+"pdfshrink.web" = ["index.html", "fonts/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

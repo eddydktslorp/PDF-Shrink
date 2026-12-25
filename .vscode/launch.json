@@ -1,0 +1,58 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "PDFShrink: interfaz web",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pdfshrink",
+      "args": ["--ui"],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "PDFShrink: comprimir un PDF (pregunta ruta y nivel)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pdfshrink",
+      "args": ["${input:pdf}", "-n", "${input:nivel}"],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "PDFShrink: comprimir el archivo abierto",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pdfshrink",
+      "args": ["${file}"],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Benchmark de calidad",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/tests/benchmark.py",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Pytest: archivo abierto",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": ["${file}", "-x"],
+      "console": "integratedTerminal"
+    }
+  ],
+  "inputs": [
+    {
+      "id": "pdf",
+      "type": "promptString",
+      "description": "Ruta del PDF (o de una carpeta) a comprimir"
+    },
+    {
+      "id": "nivel",
+      "type": "pickString",
+      "description": "Nivel de compresión",
+      "options": ["sin-perdida", "equilibrado", "fuerte", "maximo", "ultra"],
+      "default": "equilibrado"
+    }
+  ]
+}

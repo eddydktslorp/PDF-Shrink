@@ -1,0 +1,782 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>PDFShrink</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='4' y='2' width='20' height='24' rx='3' fill='none' stroke='%2312303A' stroke-width='2.2'/%3E%3Crect x='9' y='11' width='10' height='11' rx='1.5' fill='%230B6B5E'/%3E%3C/svg%3E">
+<style>
+@font-face{
+  font-family:"Atkinson Hyperlegible Next";
+  src:url("/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2");
+  font-weight:200 800;font-style:normal;font-display:swap;
+}
+
+/* ───────── tokens ───────── */
+:root{
+  --font:"Atkinson Hyperlegible Next",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --ground:#F1F5F6;      /* hoja de informe, fría */
+  --surface:#FFFFFF;
+  --surface-2:#F6F9F9;
+  --ink:#12303A;         /* tinta petróleo */
+  --ink-2:#47616A;
+  --line:#D3DDE0;
+  --line-2:#B2C2C7;
+  --accent:#0B6B5E;
+  --on-accent:#FFFFFF;
+  --accent-soft:#DFF1ED;
+  --amber:#E9A23B;       /* solo el deslizador del comparador y los avisos */
+  --amber-soft:#FFF2D9;
+  --amber-ink:#6E4300;
+  --danger:#B3261E;
+  --danger-soft:#FCE6E4;
+  --stage:#D5DEE1;       /* la «mesa de luz» donde se comparan las páginas */
+  --page-shadow:0 1px 2px rgba(10,30,40,.2),0 10px 28px rgba(10,30,40,.16);
+  --focus:#1D5FD1;
+  --r-lg:16px;--r:10px;--r-sm:6px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --ground:#0A1519;--surface:#112127;--surface-2:#0E1D22;
+    --ink:#E3EDEF;--ink-2:#9BB2B9;--line:#233941;--line-2:#37525C;
+    --accent:#45C4AF;--on-accent:#05251F;--accent-soft:#123A3A;
+    --amber:#F2B24F;--amber-soft:#3A2A0B;--amber-ink:#F3CD8B;
+    --danger:#F28B82;--danger-soft:#3B1B19;
+    --stage:#060E11;--focus:#8DB8FF;
+    --page-shadow:0 1px 2px rgba(0,0,0,.6),0 12px 30px rgba(0,0,0,.5);
+  }
+}
+
+/* ───────── base ───────── */
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:400 16px/1.5 var(--font);
+  -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;min-height:100vh;
+  display:flex;flex-direction:column}
+h1,h2,p,ul{margin:0}
+ul{padding:0;list-style:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.muted{color:var(--ink-2)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;border-radius:var(--r);
+  border:1px solid var(--line-2);background:var(--surface);font-weight:650;font-size:15px;line-height:1.2;
+  text-decoration:none;color:var(--ink);transition:background .12s,border-color .12s}
+.btn:hover{border-color:var(--ink-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.small{padding:7px 12px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* ───────── encabezado ───────── */
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  padding:14px clamp(16px,3vw,36px);background:var(--surface);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.015em}
+.brand svg{display:block}
+.privacy{color:var(--ink-2);font-size:14.5px}
+
+/* ───────── ajustes ───────── */
+.settings{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;gap:20px clamp(20px,3vw,44px);
+  align-items:start;padding:20px clamp(16px,3vw,36px) 22px}
+.group{border:0;padding:0;margin:0;min-width:0}
+.group>legend,.group>label{display:block;font-weight:650;font-size:15px;margin:0 0 8px;padding:0}
+.hint{margin-top:8px;font-size:14px;color:var(--ink-2);max-width:62ch}
+.seg{display:inline-grid;grid-auto-flow:column;gap:2px;padding:3px;background:var(--surface);
+  border:1px solid var(--line-2);border-radius:12px;max-width:100%}
+.seg label{position:relative;display:block}
+.seg input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.seg span{display:block;padding:8px 14px;border-radius:9px;font-weight:600;font-size:14.5px;white-space:nowrap;text-align:center}
+.seg input:checked+span{background:var(--accent);color:var(--on-accent)}
+.seg input:not(:checked):hover+span{background:var(--accent-soft)}
+.seg input:focus-visible+span{outline:3px solid var(--focus);outline-offset:2px}
+.seg.off{opacity:.45}
+.seg.off input{cursor:not-allowed}
+.seg.off input:not(:checked):hover+span{background:none}
+.seg.sm span{padding:6px 12px;font-size:14px}
+
+.target-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.field{display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line-2);
+  border-radius:var(--r);padding:0 12px;width:150px}
+.field:focus-within{outline:3px solid var(--focus);outline-offset:2px}
+.field input{border:0;background:none;outline:0;width:100%;padding:9px 0;font-weight:600}
+.field input::placeholder{color:var(--ink-2);font-weight:400}
+.field[data-bad]{border-color:var(--danger)}
+.field span{color:var(--ink-2);font-weight:600}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line-2);background:var(--surface);border-radius:999px;padding:5px 12px;font-weight:600;font-size:13.5px}
+.chip:hover{border-color:var(--ink-2)}
+.chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+.check{display:flex;gap:10px;align-items:flex-start;font-weight:600;font-size:15px;cursor:pointer;padding-top:30px;max-width:230px}
+.check input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--accent);flex:none}
+
+/* ───────── cuerpo ───────── */
+.body{flex:1;display:grid;grid-template-columns:minmax(330px,430px) minmax(0,1fr);gap:clamp(16px,2.4vw,32px);
+  padding:0 clamp(16px,3vw,36px) 28px;align-items:start}
+.side{min-width:0}
+
+.drop{display:flex;flex-direction:column;gap:6px;padding:30px 26px;border:2px dashed var(--line-2);
+  border-radius:var(--r-lg);background:var(--surface);cursor:pointer;transition:border-color .12s,background .12s}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop h2{font-size:30px;line-height:1.1;font-weight:760;letter-spacing:-.02em}
+.drop p{color:var(--ink-2)}
+.drop.compact{flex-direction:row;align-items:center;gap:12px;padding:12px 16px}
+.drop.compact h2{font-size:16px;font-weight:650;letter-spacing:0}
+.drop.compact p{font-size:14px}
+.drop.compact p::before{content:"";}
+
+.notice{margin-top:12px;padding:10px 14px;border-radius:var(--r);background:var(--amber-soft);color:var(--amber-ink);font-size:14.5px}
+
+.files{margin-top:14px;display:grid;gap:8px}
+.file{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.file[data-sel]{border-color:var(--accent);background:var(--accent-soft)}
+.file-main{display:grid;gap:3px;text-align:left;background:none;border:0;padding:12px 4px 12px 14px;min-width:0;border-radius:var(--r)}
+.file-name{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-meta{display:flex;justify-content:space-between;gap:10px;font-size:14.5px;color:var(--ink-2)}
+.file-meta .pct{color:var(--accent);font-weight:750;white-space:nowrap}
+[data-status="error"] .file-meta,[data-status="password"] .file-meta{color:var(--danger)}
+.file-x{background:none;border:0;border-radius:var(--r);width:40px;height:40px;margin:4px 4px 0 0;color:var(--ink-2);display:grid;place-items:center}
+.file-x:hover{background:var(--line);color:var(--ink)}
+.bar{height:5px;border-radius:99px;background:var(--line);overflow:hidden}
+.file[data-sel] .bar{background:var(--surface)}
+.bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:inherit}
+.bar.moving i{width:35%;animation:slide 1.2s ease-in-out infinite}
+@keyframes slide{0%{margin-left:-35%}100%{margin-left:100%}}
+.file .bar{grid-column:1/-1;margin:0 14px 12px;display:none}
+.file[data-status="working"] .bar,.file[data-status="done"] .bar{display:block}
+.pw{grid-column:1/-1;display:flex;gap:8px;align-items:end;padding:0 14px 12px;flex-wrap:wrap}
+.pw label{flex:1 1 150px;font-size:13.5px;font-weight:600;color:var(--ink-2)}
+.pw input{display:block;width:100%;margin-top:3px;padding:8px 10px;border-radius:var(--r-sm);border:1px solid var(--line-2);background:var(--surface)}
+.retry{grid-column:1/-1;padding:0 14px 12px}
+
+.totals{margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.totals p{font-weight:650}
+
+/* ───────── visor ───────── */
+.viewer{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:clamp(18px,2.4vw,30px);min-height:360px}
+.v-empty h2,.v-info h2{font-size:25px;line-height:1.2;font-weight:760;letter-spacing:-.015em;max-width:30ch}
+.checks{margin:18px 0 16px;display:grid;gap:12px;max-width:56ch}
+.checks li{position:relative;padding-left:30px}
+.checks li::before{content:"";position:absolute;left:0;top:.28em;width:16px;height:16px;border-radius:50%;background:var(--accent)}
+.checks li::after{content:"";position:absolute;left:5px;top:calc(.28em + 3px);width:5px;height:8px;border:solid var(--on-accent);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.v-info p{margin-top:8px;max-width:60ch}
+.v-info .bar{margin-top:18px;max-width:420px;height:7px}
+.actions{margin-top:18px;display:flex;gap:10px;flex-wrap:wrap}
+
+.v-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.v-head h2{font-size:23px;font-weight:740;letter-spacing:-.012em;line-height:1.2;overflow-wrap:anywhere}
+.v-sentence{margin-top:20px;font-size:25px;line-height:1.25;font-weight:420;letter-spacing:-.01em}
+.v-sentence b{font-weight:780}
+.v-sentence .pct{color:var(--accent);font-weight:780;white-space:nowrap}
+.weight{margin-top:14px;height:10px;border-radius:99px;background:var(--accent-soft);overflow:hidden;max-width:520px}
+.weight i{display:block;height:100%;width:100%;background:var(--accent);border-radius:inherit;transition:width .8s cubic-bezier(.2,.7,.2,1)}
+.v-quality{margin-top:14px;font-weight:650}
+.v-meta{margin-top:2px;color:var(--ink-2);font-size:14.5px}
+.notes{display:grid;gap:8px;margin-top:12px}
+.notes p{padding:9px 13px;border-radius:var(--r);background:var(--amber-soft);color:var(--amber-ink);font-size:14.5px}
+
+.cmp-head{display:flex;justify-content:space-between;gap:12px;margin:24px 0 8px;font-weight:650;font-size:15px}
+.cmp-head span:last-child{text-align:right}
+.cmp-head small{font-weight:400;color:var(--ink-2);font-size:inherit;margin-left:6px}
+.cmp-stage{display:flex;overflow:auto;height:clamp(300px,54vh,700px);padding:18px;background:var(--stage);border-radius:var(--r);
+  overscroll-behavior:contain}
+.cmp-stack{position:relative;flex:none;margin:auto;height:100%;aspect-ratio:var(--ar,.707);background:#fff;box-shadow:var(--page-shadow);
+  touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:ew-resize}
+.cmp-stack.zoom{height:auto;width:1500px;max-width:none}
+.cmp-stack img{display:block;width:100%;height:100%;pointer-events:none}
+#imgOut{position:absolute;inset:0;clip-path:inset(0 0 0 var(--split,50%))}
+.cmp-stack.loading::after{content:"Cargando página…";position:absolute;inset:0;display:grid;place-items:center;color:#556;background:rgba(255,255,255,.85);font-size:15px}
+.handle{position:absolute;top:0;bottom:0;left:var(--split,50%);width:0;outline:0}
+.handle::before{content:"";position:absolute;top:0;bottom:0;left:-1px;width:2px;background:var(--amber)}
+.grip{position:sticky;top:calc(50% - 20px);display:grid;place-items:center;width:40px;height:40px;margin-left:-20px;border-radius:50%;
+  background:var(--amber);color:#2A1A00;box-shadow:0 2px 8px rgba(0,0,0,.35);top:0}
+.handle{display:flex;align-items:center}
+.handle:focus-visible .grip{outline:3px solid var(--focus);outline-offset:3px}
+.cmp-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+.pager{display:flex;align-items:center;gap:8px;font-weight:600}
+.pager button{width:40px;height:40px;border-radius:var(--r);border:1px solid var(--line-2);background:var(--surface);display:grid;place-items:center}
+.pager button:disabled{opacity:.4;cursor:not-allowed}
+.pager input{width:58px;padding:8px 6px;text-align:center;border-radius:var(--r-sm);border:1px solid var(--line-2);background:var(--surface);font-weight:650}
+.pager label{display:flex;align-items:center;gap:6px}
+
+.foot{padding:14px clamp(16px,3vw,36px) 22px;color:var(--ink-2);font-size:13.5px}
+
+/* arrastrar archivos sobre la ventana */
+.veil{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 88%,transparent);
+  color:var(--on-accent);font-size:clamp(26px,4vw,44px);font-weight:780;letter-spacing:-.02em;pointer-events:none;text-align:center;padding:24px}
+.banner{margin:20px clamp(16px,3vw,36px) 0;padding:14px 16px;border-radius:var(--r);background:var(--danger-soft);color:var(--danger);font-weight:650}
+
+/* ───────── pantallas medianas y chicas ───────── */
+@media (max-width:1100px){
+  .settings{grid-template-columns:1fr 1fr}
+  .check{padding-top:0;max-width:none;grid-column:1/-1}
+}
+@media (max-width:900px){
+  .body{grid-template-columns:1fr}
+  .settings{grid-template-columns:1fr}
+  .seg{grid-auto-flow:row;grid-template-columns:1fr 1fr;display:grid}
+  .seg:not(.sm) label:last-child:nth-child(odd){grid-column:1/-1}
+  .seg.sm{display:inline-grid;grid-auto-flow:column;grid-template-columns:none}
+  .v-sentence{font-size:21px}
+  .drop h2{font-size:26px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+<noscript><p class="banner">PDFShrink necesita JavaScript activado en el navegador.</p></noscript>
+
+<header class="top">
+  <div class="brand">
+    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="4" y="2" width="20" height="24" rx="3" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="9" y="11" width="10" height="11" rx="1.5" fill="var(--accent)"/></svg>
+    <span>PDFShrink</span>
+  </div>
+  <p class="privacy">Todo se procesa en tu computadora: tus PDF no salen de aquí.</p>
+</header>
+
+<div id="banner" class="banner" role="alert" hidden></div>
+
+<section class="settings" aria-label="Ajustes de compresión">
+  <fieldset class="group">
+    <legend>Cuánto comprimir</legend>
+    <div class="seg" id="levels" role="radiogroup" aria-label="Nivel de compresión"></div>
+    <p class="hint" id="levelHint"></p>
+  </fieldset>
+  <div class="group">
+    <label for="target">Peso máximo (opcional)</label>
+    <div class="target-row">
+      <div class="field" id="targetField">
+        <input id="target" type="text" inputmode="decimal" autocomplete="off" placeholder="Sin límite" aria-describedby="targetHint">
+        <span aria-hidden="true">MB</span>
+      </div>
+      <div class="chips" id="chips"></div>
+    </div>
+    <p class="hint" id="targetHint">Si lo indicas, se prueba de menos a más compresión hasta que el archivo quepa.</p>
+  </div>
+  <label class="check"><input type="checkbox" id="strip"><span>Quitar metadatos del documento (título, autor, XMP)</span></label>
+</section>
+
+<main class="body" id="main">
+  <section class="side" aria-label="Archivos">
+    <div class="drop" id="drop" role="button" tabindex="0" aria-describedby="dropSub">
+      <h2 id="dropTitle">Suelta tus PDF aquí</h2>
+      <p id="dropSub">o haz clic para elegirlos en tu computadora</p>
+    </div>
+    <input id="picker" type="file" accept="application/pdf,.pdf" multiple hidden>
+    <p class="notice" id="notice" role="status" hidden></p>
+    <ul class="files" id="files"></ul>
+    <div class="totals" id="totals" hidden>
+      <p id="totalText"></p>
+      <a class="btn small" id="zip" href="#" download>Descargar todo (.zip)</a>
+    </div>
+  </section>
+
+  <section class="viewer" id="viewer" aria-label="Resultado">
+    <div id="vEmpty" class="v-empty">
+      <h2>Antes de entregarte un archivo, lo revisamos</h2>
+      <ul class="checks">
+        <li>Conserva las páginas, el texto y los enlaces del original.</li>
+        <li>El aspecto se revisa en una muestra de páginas y se descarta si cambia demasiado.</li>
+        <li>Nunca recibes un archivo más pesado, salvo que pidas quitar metadatos y haga falta uno nuevo.</li>
+      </ul>
+      <p class="muted">Cuando termine, aquí podrás comparar cada página con el original.</p>
+    </div>
+
+    <div id="vInfo" class="v-info" hidden>
+      <h2 id="infoTitle"></h2>
+      <p id="infoText"></p>
+      <div class="bar" id="infoBar" hidden><i></i></div>
+      <div class="notes" id="infoNotes"></div>
+      <div class="actions" id="infoActions"></div>
+    </div>
+
+    <div id="vDone" hidden>
+      <div class="v-head">
+        <div>
+          <h2 id="dName"></h2>
+          <p class="muted" id="dPages"></p>
+        </div>
+        <a class="btn primary" id="dDownload" href="#" download>Descargar PDF comprimido</a>
+      </div>
+      <p class="v-sentence" id="dSentence"></p>
+      <div class="weight" aria-hidden="true"><i id="dKept"></i></div>
+      <p class="v-quality" id="dQuality"></p>
+      <p class="v-meta" id="dMeta"></p>
+      <div class="notes" id="dNotes"></div>
+
+      <div class="cmp-head"><span id="cmpLeft"></span><span id="cmpRight"></span></div>
+      <div class="cmp-stage" id="stage">
+        <div class="cmp-stack loading" id="stack">
+          <img id="imgOrig" alt="Página original" draggable="false">
+          <img id="imgOut" alt="Página comprimida" draggable="false">
+          <div class="handle" id="handle" role="slider" tabindex="0" aria-label="Comparar original y comprimido"
+               aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="Mitad original, mitad comprimido">
+            <span class="grip" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6 3 11l5 5M14 6l5 5-5 5"/></svg>
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="cmp-foot">
+        <div class="pager">
+          <button type="button" id="prev" aria-label="Página anterior">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 4-5 5 5 5"/></svg>
+          </button>
+          <label>Página <input id="pageNum" type="number" min="1" value="1" inputmode="numeric"> de <span id="pageTotal"></span></label>
+          <button type="button" id="next" aria-label="Página siguiente">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 4 5 5-5 5"/></svg>
+          </button>
+        </div>
+        <div class="seg sm" role="radiogroup" aria-label="Tamaño de la vista">
+          <label><input type="radio" name="zoom" value="fit" checked><span>Ver completa</span></label>
+          <label><input type="radio" name="zoom" value="big"><span>Ampliar</span></label>
+        </div>
+        <button type="button" class="btn small" id="redo">Comprimir de nuevo con estos ajustes</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">PDFShrink <span id="ver"></span>. Para cerrarlo, cierra la ventana (terminal) donde lo abriste o pulsa Ctrl+C en ella.</footer>
+
+<div class="veil" id="veil" hidden>Suelta tus PDF para comprimirlos</div>
+<div class="sr-only" id="live" aria-live="polite"></div>
+
+<script>
+(() => {
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const NB = " ";
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const S = { cfg: null, items: [], sel: null, busy: false, seq: 0, split: 50, big: false, page: 1 };
+
+/* ───────── formato ───────── */
+const fmtSize = n => { const u = ["B", "KB", "MB", "GB"]; let i = 0; while (n >= 1024 && i < 3) { n /= 1024; i++; } return (i ? n.toFixed(1) : Math.round(n)) + NB + u[i]; };
+const pctText = p => p >= 95 ? Math.min(p, 99.9).toFixed(1) : String(Math.round(p));   // 97.8, 99.7… y nunca «100»
+const fmtPct = p => (p >= 0 ? "−" : "+") + pctText(Math.abs(p)) + NB + "%";
+const fmtSec = s => (s < 10 ? s.toFixed(1) : Math.round(s)) + " s";
+const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("pdfshrink." + k); return v === null ? d : v; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("pdfshrink." + k, v); } catch { /* sin almacenamiento: no pasa nada */ } },
+};
+const announce = t => { $("#live").textContent = ""; setTimeout(() => { $("#live").textContent = t; }, 50); };
+const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const plainName = n => n.replace(/\.pdf$/i, "");
+
+/* ───────── ajustes ───────── */
+function parseTarget(text) {
+  const t = text.trim().replace(",", ".");
+  if (!t) return { value: null, bad: false };
+  const v = parseFloat(t);
+  return (Number.isFinite(v) && v >= 0.05 && v <= 1e7 && /^\d+(\.\d+)?$/.test(t)) ? { value: v, bad: false } : { value: null, bad: true };
+}
+const settings = () => ({
+  level: ($("input[name=level]:checked") || {}).value || S.cfg.default,
+  target: parseTarget($("#target").value).value,
+  strip: $("#strip").checked,
+});
+
+function buildLevels() {
+  const box = $("#levels");
+  for (const lv of S.cfg.levels) {
+    const lab = mk("label"), inp = mk("input");
+    inp.type = "radio"; inp.name = "level"; inp.value = lv.key;
+    lab.append(inp, mk("span", "", lv.label));
+    box.append(lab);
+  }
+  const saved = store.get("level", S.cfg.default);
+  const pick = $(`input[name=level][value="${CSS.escape(saved)}"]`) || $(`input[name=level][value="${CSS.escape(S.cfg.default)}"]`);
+  pick.checked = true;
+  $("#target").value = store.get("target", "");
+  $("#strip").checked = store.get("strip", "0") === "1";
+  for (const mb of [1, 2, 5, 10, 25]) {
+    const b = mk("button", "chip", mb + NB + "MB"); b.type = "button"; b.dataset.mb = mb; b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", () => { $("#target").value = $("#target").value.trim() === String(mb) ? "" : String(mb); onSettings(); });
+    $("#chips").append(b);
+  }
+  onSettings();
+}
+function onSettings() {
+  const { value, bad } = parseTarget($("#target").value);
+  $("#targetField").toggleAttribute("data-bad", bad);
+  $("#target").setAttribute("aria-invalid", bad ? "true" : "false");
+  document.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", String(value !== null && +c.dataset.mb === value)));
+  const seg = $("#levels"), off = value !== null;
+  seg.classList.toggle("off", off);
+  seg.querySelectorAll("input").forEach(i => { i.disabled = off; });
+  const lv = S.cfg.levels.find(l => l.key === settings().level);
+  $("#levelHint").textContent = off
+    ? "Con un peso máximo, el nivel se elige solo: se usa la menor compresión que lo logre."
+    : lv.desc;
+  $("#targetHint").textContent = bad
+    ? "Escribe un número mayor que 0.05 (por ejemplo 2 o 1.5)."
+    : "Si lo indicas, se prueba de menos a más compresión hasta que el archivo quepa.";
+  store.set("level", settings().level); store.set("target", $("#target").value); store.set("strip", $("#strip").checked ? "1" : "0");
+  refreshRedo();
+}
+
+/* ───────── agregar archivos ───────── */
+const isPdf = f => f.type === "application/pdf" || /\.pdf$/i.test(f.name);
+function notice(text) {
+  const n = $("#notice");
+  n.textContent = text; n.hidden = !text;
+  clearTimeout(notice.t);
+  if (text) notice.t = setTimeout(() => { n.hidden = true; }, 9000);
+}
+function addFiles(list) {
+  const skipped = [], opts = settings();
+  if (parseTarget($("#target").value).bad) { notice("El peso máximo no es válido: corrígelo o déjalo vacío."); return; }
+  for (const f of list) {
+    if (!isPdf(f)) { skipped.push(f.name); continue; }
+    const it = { uid: ++S.seq, file: f, name: f.name, size: f.size, opts, status: "waiting", stage: "", done: 0, total: 0, password: null };
+    S.items.push(it); mkRow(it); paint(it);
+  }
+  if (skipped.length) notice(skipped.length === 1 ? `«${skipped[0]}» no es un PDF y se omitió.` : `${skipped.length} archivos no son PDF y se omitieron.`);
+  else notice("");
+  layout(); pump();
+}
+
+/* ───────── lista de archivos ───────── */
+function mkRow(it) {
+  const li = mk("li", "file"); li.dataset.uid = it.uid;
+  const main = mk("button", "file-main"); main.type = "button";
+  const name = mk("span", "file-name", it.name); name.title = it.name;
+  const meta = mk("span", "file-meta"); meta.append(mk("span", "m-left"), mk("span", "pct"));
+  main.append(name, meta);
+  main.addEventListener("click", () => select(it));
+  const x = mk("button", "file-x"); x.type = "button"; x.setAttribute("aria-label", "Quitar " + it.name);
+  x.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13"/></svg>';
+  x.addEventListener("click", () => remove(it));
+  const bar = mk("div", "bar"); bar.append(mk("i"));
+  const pw = mk("form", "pw"); pw.hidden = true;
+  const lab = mk("label", "", "Contraseña del PDF"), inp = mk("input"); inp.type = "password"; inp.autocomplete = "off"; inp.required = true;
+  lab.append(inp);
+  const go = mk("button", "btn small primary", "Comprimir"); go.type = "submit";
+  pw.append(lab, go);
+  pw.addEventListener("submit", e => { e.preventDefault(); it.password = inp.value; it.status = "waiting"; paint(it); pump(); });
+  const retry = mk("div", "retry"); retry.hidden = true;
+  const rb = mk("button", "btn small", "Reintentar"); rb.type = "button";
+  rb.addEventListener("click", () => { it.status = "waiting"; paint(it); pump(); });
+  retry.append(rb);
+  li.append(main, x, bar, pw, retry);
+  it.el = { li, main, left: meta.firstChild, pct: meta.lastChild, bar, pw, pwInput: inp, retry };
+  $("#files").append(li);
+}
+function paint(it) {
+  const e = it.el; if (!e) return;
+  e.li.dataset.status = it.status;
+  e.li.toggleAttribute("data-sel", S.sel === it);
+  e.main.setAttribute("aria-current", S.sel === it ? "true" : "false");
+  e.pct.textContent = "";
+  e.pw.hidden = it.status !== "password";
+  e.retry.hidden = it.status !== "error";
+  e.bar.classList.remove("moving");
+  const fill = e.bar.firstChild;
+  switch (it.status) {
+    case "waiting": e.left.textContent = "En cola"; break;
+    case "working":
+      e.left.textContent = it.stage + (it.total ? ` ${it.done}/${it.total}` : "…");
+      if (it.total) fill.style.width = (100 * it.done / it.total) + "%"; else { fill.style.width = ""; e.bar.classList.add("moving"); }
+      break;
+    case "done":
+      e.left.textContent = `${fmtSize(it.res.original)} → ${fmtSize(it.res.final)}`;
+      e.pct.textContent = fmtPct(it.res.saved_pct);
+      fill.style.width = (100 * it.res.final / it.res.original) + "%";
+      break;
+    case "unchanged": e.left.textContent = fmtSize(it.res.original); e.pct.textContent = "Sin cambios"; break;
+    case "password": e.left.textContent = "Tiene contraseña"; break;
+    case "error": e.left.textContent = it.error; break;
+  }
+  if (S.sel === it) renderViewer();
+  totals();
+}
+function layout() {
+  const has = S.items.length > 0;
+  $("#drop").classList.toggle("compact", has);
+  $("#dropTitle").textContent = has ? "Suelta más PDF aquí" : "Suelta tus PDF aquí";
+  $("#dropSub").textContent = has ? "o haz clic para elegirlos" : "o haz clic para elegirlos en tu computadora";
+}
+function remove(it) {
+  if (it.abort) it.abort.abort();
+  S.items = S.items.filter(i => i !== it);
+  it.el.li.remove();
+  if (S.sel === it) { S.sel = S.items.find(i => i.status === "done") || null; S.items.forEach(paint); renderViewer(); }
+  layout(); totals();
+}
+function totals() {
+  const ok = S.items.filter(i => i.status === "done");
+  $("#totals").hidden = ok.length === 0;
+  if (!ok.length) return;
+  const a = ok.reduce((s, i) => s + i.res.original, 0), b = ok.reduce((s, i) => s + i.res.final, 0);
+  $("#totalText").textContent = ok.length > 1 ? `Total: ${fmtSize(a)} → ${fmtSize(b)} (${fmtPct(100 * (a - b) / a)})` : "";
+  const zip = $("#zip"); zip.hidden = ok.length < 2;
+  zip.href = "/api/zip?ids=" + ok.map(i => i.id).join(",");
+}
+
+/* ───────── compresión (cola de a uno: el servidor procesa de a uno) ───────── */
+async function pump() {
+  if (S.busy) return;
+  const it = S.items.find(i => i.status === "waiting");
+  if (!it) return;
+  S.busy = true;
+  try { await run(it); } finally { S.busy = false; }
+  pump();
+}
+async function run(it) {
+  it.status = "working"; it.stage = "Subiendo"; it.done = it.total = 0; it.abort = new AbortController();
+  if (!S.sel) S.sel = it;
+  paint(it);
+  const q = new URLSearchParams({ name: it.name, level: it.opts.level, strip: it.opts.strip ? "1" : "0" });
+  if (it.opts.target) q.set("target", String(it.opts.target));
+  const headers = { "Content-Type": "application/pdf" };
+  if (it.password) headers["X-Pdf-Password"] = encodeURIComponent(it.password);
+  let ended = false;
+  try {
+    // No hay tope de tamaño: lo único que hace falta es sitio en el disco para el original y el resultado.
+    const sp = await (await fetch("/api/space", { signal: it.abort.signal })).json();
+    const need = 2 * it.file.size + sp.margin;
+    if (sp.free < need) {
+      return fail(it, `No hay espacio libre en el disco: para comprimir este PDF hacen falta unos ${fmtSize(need)} (el original y el resultado) y quedan ${fmtSize(sp.free)}. Libera espacio y vuelve a intentarlo.`);
+    }
+    const res = await fetch("/api/compress?" + q, { method: "POST", body: it.file, headers, signal: it.abort.signal });
+    const reader = res.body.getReader(), dec = new TextDecoder();
+    let buf = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+        if (line && onEvent(it, JSON.parse(line))) ended = true;
+      }
+    }
+    if (buf.trim() && onEvent(it, JSON.parse(buf))) ended = true;
+  } catch (err) {
+    if (err.name === "AbortError") return;
+    return fail(it, "No se pudo hablar con PDFShrink. ¿Sigue abierta la terminal donde lo iniciaste?");
+  }
+  if (!ended) fail(it, "La conexión se cortó antes de terminar. Inténtalo de nuevo.");
+}
+function onEvent(it, ev) {
+  if (ev.t === "queued") { it.stage = "Esperando su turno"; }
+  else if (ev.t === "progress") { it.stage = ev.stage; it.done = ev.done; it.total = ev.total; }
+  else if (ev.t === "done") { finish(it, ev); return true; }
+  else if (ev.t === "error") {
+    if (ev.code === "password") { it.status = it.password ? "password" : "password"; it.error = ev.message; if (it.password) notice("La contraseña no abrió «" + it.name + "». Revísala."); paint(it); }
+    else fail(it, ev.message);
+    return true;
+  }
+  paint(it);
+  return false;
+}
+function fail(it, msg) { it.status = "error"; it.error = msg; paint(it); }
+function finish(it, ev) {
+  Object.assign(it, { id: ev.id, pages: ev.pages, res: ev.result, levelLabel: ev.levelLabel, status: ev.unchanged ? "unchanged" : "done", fresh: true });
+  const first = !S.items.some(i => i !== it && i.status === "done");
+  if (S.sel === it || !S.sel || first) { S.sel = it; S.page = 1; S.split = 50; }
+  S.items.forEach(i => i !== it && paint(i));
+  paint(it);
+  announce(it.status === "done"
+    ? `${it.name}: de ${fmtSize(it.res.original)} a ${fmtSize(it.res.final)}, ${pctText(Math.abs(it.res.saved_pct))} por ciento `
+      + `${it.res.final > it.res.original ? "más" : "menos"}.`
+    : `${it.name}: ya estaba optimizado, no se pudo reducir.`);
+}
+function select(it) {
+  if (S.sel === it) return;
+  S.sel = it; S.page = 1; S.split = 50;
+  S.items.forEach(paint);
+}
+
+/* ───────── visor ───────── */
+function panel(which) { for (const id of ["vEmpty", "vInfo", "vDone"]) $("#" + id).hidden = id !== which; }
+function info(title, text, { bar = false, notes = [], actions = [] } = {}) {
+  panel("vInfo");
+  $("#infoTitle").textContent = title; $("#infoText").textContent = text;
+  $("#infoBar").hidden = !bar;
+  const n = $("#infoNotes"); n.replaceChildren(...notes.map(t => mk("p", "", t)));
+  $("#infoActions").replaceChildren(...actions);
+}
+function renderViewer() {
+  const it = S.sel;
+  if (!it) { panel("vEmpty"); return; }
+  if (it.status === "waiting" || it.status === "working") {
+    info(it.name, it.status === "waiting" ? "Esperando su turno." : it.stage + (it.total ? ` (${it.done} de ${it.total})` : "…"), { bar: true });
+    const b = $("#infoBar"), i = b.firstChild;
+    b.classList.toggle("moving", !it.total || it.status === "waiting");
+    i.style.width = it.total ? (100 * it.done / it.total) + "%" : "";
+    return;
+  }
+  if (it.status === "error") {
+    const btn = mk("button", "btn primary", "Reintentar"); btn.type = "button";
+    btn.addEventListener("click", () => { it.status = "waiting"; paint(it); pump(); });
+    info("No se pudo comprimir " + it.name, it.error, { actions: [btn] });
+    return;
+  }
+  if (it.status === "password") { info(it.name + " tiene contraseña", "Escríbela en la lista de la izquierda para comprimirlo."); return; }
+  if (it.status === "unchanged") {
+    const order = S.cfg.levels.map(l => l.key), next = order[order.indexOf(it.opts.level) + 1];
+    const acts = [];
+    if (next && !it.opts.target) {
+      const lv = S.cfg.levels.find(l => l.key === next);
+      const b = mk("button", "btn primary", `Probar con «${lv.label}»`); b.type = "button";
+      b.addEventListener("click", () => { it.opts = { ...it.opts, level: next }; it.status = "waiting"; paint(it); pump(); });
+      acts.push(b);
+    }
+    info("Este PDF ya estaba optimizado", `${it.name} pesa ${fmtSize(it.res.original)} y no se pudo reducir sin perder calidad, así que no se creó un archivo nuevo.`, { notes: it.res.notes, actions: acts });
+    return;
+  }
+  showDone(it);
+}
+
+let countTimer = 0;
+function showDone(it) {
+  panel("vDone");
+  const r = it.res;
+  $("#dName").textContent = it.name;
+  $("#dPages").textContent = plural(it.pages, "página", "páginas");
+  $("#dDownload").href = "/api/download/" + it.id;
+  const s = $("#dSentence"), now = mk("b", "", fmtSize(r.final)), bigger = r.final > r.original;
+  s.replaceChildren("Pasó de ", mk("b", "", fmtSize(r.original)), " a ", now, ": ",
+    mk("span", "pct", pctText(Math.abs(r.saved_pct)) + NB + "% " + (bigger ? "más" : "menos")), ".");
+  const kept = $("#dKept"), ratio = Math.min(100, 100 * r.final / r.original) + "%";
+  cancelAnimationFrame(countTimer);
+  if (it.fresh && !reduce) {
+    it.fresh = false;
+    kept.style.transition = "none"; kept.style.width = "100%"; void kept.offsetWidth; kept.style.transition = "";
+    requestAnimationFrame(() => { kept.style.width = ratio; });
+    const t0 = performance.now(), D = 800;
+    const tick = t => {
+      const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3);
+      now.textContent = fmtSize(r.original + (r.final - r.original) * e);
+      if (k < 1) countTimer = requestAnimationFrame(tick);
+    };
+    countTimer = requestAnimationFrame(tick);
+  } else { it.fresh = false; kept.style.width = ratio; }
+
+  const q = $("#dQuality");
+  if (r.identical) q.textContent = "Las páginas revisadas se ven idénticas al original.";
+  else if (r.fidelity_db != null) {
+    const d = r.fidelity_db;
+    q.textContent = (d >= 45 ? "Casi idéntico al original" : d >= 38 ? "Muy parecido al original" : d >= 32 ? "Buena fidelidad al original" : "Fidelidad aceptable") + ` (${Math.round(d)} dB). Compruébalo abajo.`;
+  } else q.textContent = "";
+  const parts = [`Nivel ${it.levelLabel || "—"}.`];
+  if (r.images) parts.push(`Se optimizaron ${r.images_changed} de ${plural(r.images, "imagen", "imágenes")}`);
+  parts.push(`en ${fmtSec(r.seconds)}.`);
+  $("#dMeta").textContent = parts.join(" ").replace(".  ", ". ").replace(/imágenes? en/, m => m);
+  const notes = [...r.notes];
+  if (r.target != null) notes.unshift(r.target_met ? `Se logró el peso máximo de ${fmtSize(r.target)}.` : `No se alcanzó el peso máximo de ${fmtSize(r.target)}.`);
+  $("#dNotes").replaceChildren(...notes.map(t => mk("p", "", t)));
+
+  $("#cmpLeft").replaceChildren("Original", mk("small", "", fmtSize(r.original)));
+  $("#cmpRight").replaceChildren("Comprimido", mk("small", "", fmtSize(r.final)));
+  $("#pageTotal").textContent = it.pages;
+  $("#pageNum").max = it.pages;
+  loadPage();
+  refreshRedo();
+}
+function loadPage() {
+  const it = S.sel; if (!it || !it.id) return;
+  S.page = Math.min(Math.max(1, S.page), it.pages);
+  $("#pageNum").value = S.page;
+  $("#prev").disabled = S.page <= 1; $("#next").disabled = S.page >= it.pages;
+  const stack = $("#stack"); stack.classList.add("loading"); stack.classList.toggle("zoom", S.big);
+  const base = `/api/preview/${it.id}?page=${S.page}&zoom=${S.big ? 2 : 1}&which=`;
+  const a = $("#imgOrig"), b = $("#imgOut");
+  const token = Symbol(); loadPage.token = token;
+  let left = 2;
+  const done = () => {
+    if (loadPage.token !== token || --left) return;
+    stack.style.setProperty("--ar", a.naturalWidth && a.naturalHeight ? a.naturalWidth / a.naturalHeight : .707);
+    stack.classList.remove("loading");
+  };
+  for (const [img, which] of [[a, "orig"], [b, "out"]]) { img.onload = img.onerror = done; img.src = base + which; }
+  $("#imgOrig").alt = `Página ${S.page} del original`; $("#imgOut").alt = `Página ${S.page} comprimida`;
+  setSplit(S.split);
+}
+function setSplit(p) {
+  S.split = Math.min(100, Math.max(0, p));
+  $("#stack").style.setProperty("--split", S.split + "%");
+  const h = $("#handle");
+  h.setAttribute("aria-valuenow", Math.round(S.split));
+  h.setAttribute("aria-valuetext", S.split < 3 ? "Se ve todo comprimido" : S.split > 97 ? "Se ve todo original" : `${Math.round(S.split)} % original, ${100 - Math.round(S.split)} % comprimido`);
+}
+function refreshRedo() {
+  const it = S.sel, b = $("#redo"); if (!b) return;
+  if (!it || !it.opts) { b.hidden = true; return; }
+  const s = settings();
+  const same = s.level === it.opts.level && (s.target || null) === (it.opts.target || null) && s.strip === it.opts.strip;
+  b.hidden = same || it.status !== "done";
+}
+
+/* ───────── eventos ───────── */
+function wire() {
+  const drop = $("#drop"), picker = $("#picker");
+  drop.addEventListener("click", () => picker.click());
+  drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); picker.click(); } });
+  picker.addEventListener("change", () => { addFiles([...picker.files]); picker.value = ""; });
+  let depth = 0; const veil = $("#veil");
+  const hasFiles = e => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+  addEventListener("dragenter", e => { if (hasFiles(e)) { depth++; veil.hidden = false; } });
+  addEventListener("dragleave", e => { if (hasFiles(e) && --depth <= 0) { depth = 0; veil.hidden = true; } });
+  addEventListener("dragover", e => { if (hasFiles(e)) e.preventDefault(); });
+  addEventListener("drop", e => { if (!hasFiles(e)) return; e.preventDefault(); depth = 0; veil.hidden = true; addFiles([...e.dataTransfer.files]); });
+
+  $("#levels").addEventListener("change", onSettings);
+  $("#target").addEventListener("input", onSettings);
+  $("#strip").addEventListener("change", onSettings);
+
+  $("#redo").addEventListener("click", () => {
+    const it = S.sel; if (!it) return;
+    if (parseTarget($("#target").value).bad) { notice("El peso máximo no es válido: corrígelo o déjalo vacío."); return; }
+    it.opts = settings(); it.status = "waiting"; paint(it); pump();
+  });
+
+  $("#prev").addEventListener("click", () => { S.page--; loadPage(); });
+  $("#next").addEventListener("click", () => { S.page++; loadPage(); });
+  $("#pageNum").addEventListener("change", e => { S.page = parseInt(e.target.value, 10) || 1; loadPage(); });
+  document.querySelectorAll("input[name=zoom]").forEach(r => r.addEventListener("change", () => { S.big = r.value === "big" && r.checked; loadPage(); }));
+
+  const stack = $("#stack"), handle = $("#handle");
+  let drag = false;
+  const move = e => { const r = stack.getBoundingClientRect(); setSplit(100 * (e.clientX - r.left) / r.width); };
+  stack.addEventListener("pointerdown", e => { if (e.button !== 0) return; drag = true; stack.setPointerCapture(e.pointerId); move(e); handle.focus({ preventScroll: true }); });
+  stack.addEventListener("pointermove", e => { if (drag) move(e); });
+  const stop = () => { drag = false; };
+  stack.addEventListener("pointerup", stop); stack.addEventListener("pointercancel", stop);
+  handle.addEventListener("keydown", e => {
+    const step = e.shiftKey ? 10 : 2;
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") setSplit(S.split - step);
+    else if (e.key === "ArrowRight" || e.key === "ArrowUp") setSplit(S.split + step);
+    else if (e.key === "Home") setSplit(0);
+    else if (e.key === "End") setSplit(100);
+    else return;
+    e.preventDefault();
+  });
+}
+
+/* ───────── arranque ───────── */
+(async function init() {
+  try {
+    const r = await fetch("/api/config");
+    if (!r.ok) throw new Error();
+    S.cfg = await r.json();
+  } catch {
+    const b = $("#banner"); b.hidden = false;
+    b.textContent = "No se pudo conectar con PDFShrink. Abre esta página desde la terminal con: python -m pdfshrink --ui";
+    return;
+  }
+  $("#ver").textContent = S.cfg.version;
+  buildLevels(); wire();
+})();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# Los .bat de Windows necesitan saltos de línea CRLF o pueden fallar
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ico binary
+*.woff2 binary
